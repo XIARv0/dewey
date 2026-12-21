@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "default_profile": {
+    "access_level": "read-only",
+    "allowed_businesses": "all",
+    "allow_private": false,
+    "allow_decision_tool": true
+  },
+  "clients": {}
+}

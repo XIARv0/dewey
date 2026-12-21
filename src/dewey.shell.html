@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; worker-src blob:;">
+  <title>Dewey — Your AI File Cabinet</title>
+  <style>/* DEWEY_CSS */</style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="brand">
+        <strong>Dewey</strong>
+        <span>Your AI File Cabinet</span>
+      </div>
+      <div class="toolbar" id="toolbar">
+        <button id="newBtn" class="primary">New note</button>
+        <button id="saveBtn">Save</button>
+        <button id="moreBtn" type="button" aria-expanded="false" aria-controls="moreMenu">More</button>
+        <div id="moreMenu" class="more-menu hidden">
+          <button id="retireBtn">Retire</button>
+          <button id="folderBtn">Open folder</button>
+          <button id="importBtn">Import zip</button>
+          <label class="check"><input id="bringBack" type="checkbox"> Bring changes back as proposals</label>
+          <button id="exportBtn">Export zip</button>
+          <div id="exportCard" class="card-inline hidden">
+            <label>Profile
+              <select id="exportProfile">
+                <option value="full">full</option>
+                <option value="backup">backup</option>
+                <option value="for-another-ai">for-another-ai</option>
+                <option value="one-business">one-business</option>
+                <option value="blank-template">blank-template</option>
+              </select>
+            </label>
+            <label>Business <input id="exportBusiness" placeholder="for one-business"></label>
+            <label class="check"><input id="exportHeavy" type="checkbox" checked> Include heavy created files</label>
+            <p id="exportSummary" class="muted"></p>
+            <button type="button" id="exportGo">Download export</button>
+          </div>
+          <button id="shareBtn" class="hidden">Share</button>
+          <button id="rebuildBtn">Rebuild index</button>
+        </div>
+        <input id="importFile" type="file" accept=".zip,.dewey.zip" class="hidden">
+      </div>
+    </header>
+    <div id="banner" class="banner hidden"></div>
+    <nav class="screens" id="screenNav" aria-label="Dewey screens">
+      <button type="button" data-screen="notes" class="active">Notes</button>
+      <button type="button" data-screen="created">Created</button>
+      <button type="button" data-screen="storage">Storage</button>
+      <button type="button" data-screen="voice">Voice</button>
+      <button type="button" data-screen="agents">Agents</button>
+      <button type="button" data-screen="outside">Outside AI</button>
+      <button type="button" data-screen="secrets">Secrets</button>
+      <button type="button" data-screen="deck">Deck <span id="deckBadge" class="badge hidden">0</span></button>
+      <button type="button" data-screen="onboarding">Onboarding</button>
+      <button type="button" data-screen="review">Review</button>
+      <button type="button" data-screen="chat">Chat</button>
+      <button type="button" data-screen="settings">Settings</button>
+    </nav>
+    <main id="notesScreen" data-pane="files">
+      <aside id="filesPane">
+        <strong>Files</strong>
+        <ul id="noteList" class="note-list"></ul>
+      </aside>
+      <section class="editor" id="notePane">
+        <div class="editor-bar">
+          <input id="pathField" spellcheck="false" aria-label="File path">
+        </div>
+        <div class="pane-switch" role="tablist" aria-label="Note view">
+          <button type="button" id="editTab" class="active">Edit</button>
+          <button type="button" id="previewTab">Preview</button>
+        </div>
+        <div class="split" id="noteSplit" data-view="edit">
+          <textarea id="editor" spellcheck="true" aria-label="Editor"></textarea>
+          <div id="preview" class="preview"></div>
+        </div>
+        <div id="status" class="status">Starting…</div>
+      </section>
+      <div class="search-pane" id="searchPane">
+        <strong>Search</strong>
+        <input id="searchBox" placeholder="Search notes" aria-label="Search">
+        <div class="search-actions"><button id="searchBtn">Search</button></div>
+        <p id="searchNote"></p>
+        <div id="searchResults"></div>
+      </div>
+    </main>
+    <section id="createdScreen" class="screen hidden" hidden>
+      <h1>Created</h1>
+      <p id="createdQuota" class="muted"></p>
+      <div id="createdList"></div>
+    </section>
+    <section id="storageScreen" class="screen hidden" hidden>
+      <h1>Storage</h1>
+      <p id="storageQuota" class="muted"></p>
+      <div id="storageList"></div>
+      <form id="storageForm" class="stack">
+        <label>Add target type
+          <select id="storageType">
+            <option value="internal">internal</option>
+            <option value="external-local">external local folder</option>
+            <option value="s3">S3-compatible</option>
+            <option value="webdav">WebDAV</option>
+            <option value="rest">custom REST</option>
+            <option value="gdrive">Google Drive</option>
+            <option value="onedrive">OneDrive</option>
+            <option value="dropbox">Dropbox</option>
+            <option value="rclone">rclone</option>
+          </select>
+        </label>
+        <label>Label <input id="storageLabel"></label>
+        <label>Endpoint or rclone remote <input id="storageEndpoint" placeholder="https://s3.example or remote:"></label>
+        <label>Secret name <input id="storageSecret" placeholder="STORAGE_KEY"></label>
+        <label>Secret value <input id="storageSecretValue" type="password"></label>
+        <button type="submit">Save target</button>
+      </form>
+      <p id="storageNote" class="muted"></p>
+      <button type="button" id="storageTestBtn">Test internal target</button>
+    </section>
+    <section id="voiceScreen" class="screen hidden" hidden>
+      <h1>Voice</h1>
+      <p>Keys stay in <code>_secrets/.env</code> as <code>{{secret:NAME}}</code>.</p>
+      <div id="voiceList"></div>
+      <label class="check"><input id="autoRead" type="checkbox"> Read replies aloud automatically</label>
+      <div class="row-start">
+        <button type="button" id="ttsTestBtn">Test TTS</button>
+        <button type="button" id="sttTestBtn">Test STT</button>
+      </div>
+      <p id="voiceNote" class="muted"></p>
+    </section>
+    <section id="agentsScreen" class="screen hidden" hidden>
+      <h1>Agents</h1>
+      <div id="agentList"></div>
+      <form id="agentForm" class="stack">
+        <h2>Agent Builder</h2>
+        <label>Id <input id="agentId" required></label>
+        <label>Name <input id="agentName" required></label>
+        <label>Role <input id="agentRole"></label>
+        <button type="submit">Draft agent</button>
+      </form>
+      <div id="agentDraft" class="card-inline hidden"></div>
+      <h2>Org Chart</h2>
+      <div id="orgChart" class="org-chart"></div>
+    </section>
+    <section id="outsideScreen" class="screen hidden" hidden>
+      <h1>Connect Outside AI</h1>
+      <div id="outsidePanel"></div>
+      <form id="policyForm" class="stack">
+        <h2>Access policy</h2>
+        <label>Default access
+          <select id="policyAccess">
+            <option value="read-only">read-only</option>
+            <option value="propose-only">propose-only</option>
+            <option value="propose-and-create">propose-and-create</option>
+          </select>
+        </label>
+        <label class="check"><input id="policyPrivate" type="checkbox"> Allow private for local-only clients</label>
+        <label class="check"><input id="policyDecide" type="checkbox" checked> Allow decision tool</label>
+        <button type="submit">Save policy</button>
+      </form>
+      <form id="packForm" class="stack">
+        <label>Business <input id="packBusiness" placeholder="shared or business slug"></label>
+        <label>Output
+          <select id="packKind">
+            <option value="brief">Markdown brief</option>
+            <option value="zip">.zip pack</option>
+          </select>
+        </label>
+        <label>Token budget <input id="packBudget" type="number" value="8000"></label>
+        <button type="submit">Build pack</button>
+      </form>
+      <pre id="packOut"></pre>
+      <label class="drop" id="importDrop">Import Outside-AI Work
+        <input id="outsideImport" type="file" multiple>
+      </label>
+      <div id="importOut"></div>
+    </section>
+    <section id="secretsScreen" class="screen hidden" hidden>
+      <h1>Secrets</h1>
+      <p>Values stay in <code>_secrets/.env</code>. Names appear here; values stay masked until Show.</p>
+      <div id="secretList"></div>
+      <form id="secretForm" class="stack">
+        <label>Name <input id="secretName" placeholder="OPENAI_API_KEY"></label>
+        <label>Value <input id="secretValue" type="password"></label>
+        <button type="submit">Save secret</button>
+      </form>
+    </section>
+    <section id="deckScreen" class="screen hidden" hidden>
+      <h1>Swipe Deck</h1>
+      <p id="deckCounts" class="muted"></p>
+      <div id="deckCard" class="card-inline"></div>
+      <div class="row-start">
+        <button type="button" id="deckConfirm">Confirm</button>
+        <button type="button" id="deckReject">Reject</button>
+        <button type="button" id="deckSkip">Skip</button>
+        <button type="button" id="deckUndo">Undo</button>
+      </div>
+      <div id="deckChoices" class="row-start"></div>
+      <h2>History</h2>
+      <div id="deckHistory"></div>
+      <h2>Training</h2>
+      <div id="deckTraining"></div>
+      <div class="row-start">
+        <button type="button" id="jevExport">Export Jev feedback</button>
+        <button type="button" id="trainBtn">Train from swipes</button>
+      </div>
+    </section>
+    <section id="onboardingScreen" class="screen hidden" hidden>
+      <h1>Onboarding</h1>
+      <p id="onboardModule"></p>
+      <p id="dictationNote" class="muted"></p>
+      <textarea id="onboardAnswer" aria-label="Onboarding answer"></textarea>
+      <div class="row-start">
+        <button type="button" id="onboardMic">Dictate</button>
+        <button type="button" id="onboardDraft">Make draft</button>
+      </div>
+      <div id="onboardCard" class="card-inline hidden"></div>
+    </section>
+    <section id="reviewScreen" class="screen hidden" hidden>
+      <h1>Review tray</h1>
+      <h2>Needs your eye</h2>
+      <div id="needsEye"></div>
+      <div id="reviewList"></div>
+    </section>
+    <section id="chatScreen" class="screen hidden" hidden>
+      <h1>Chat</h1>
+      <label>Talk to
+        <select id="chatTarget"></select>
+      </label>
+      <label>Business
+        <select id="chatBusiness"></select>
+      </label>
+      <div id="chatLog"></div>
+      <textarea id="chatInput" aria-label="Chat message"></textarea>
+      <div class="row-start">
+        <button type="button" id="chatMic">Dictate</button>
+        <button type="button" id="chatSend">Send</button>
+        <button type="button" id="chatSpeak">Read aloud</button>
+      </div>
+    </section>
+    <section id="settingsScreen" class="screen hidden" hidden>
+      <h1>Settings</h1>
+      <p id="decisionPath"></p>
+      <div id="settingsList"></div>
+      <form id="providerForm" class="stack">
+        <label>Provider preset
+          <select id="providerPreset">
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="xai">xAI</option>
+            <option value="gemini">Gemini</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="ollama">Ollama</option>
+            <option value="lmstudio">LM Studio</option>
+            <option value="llamacpp">llama.cpp</option>
+            <option value="vllm">vLLM</option>
+            <option value="webllm">WebLLM</option>
+            <option value="transformersjs">Transformers.js</option>
+            <option value="jev-cloud">Jev</option>
+            <option value="laya-serve">Laya</option>
+            <option value="vegaml-serve">VegaML</option>
+          </select>
+        </label>
+        <label>Secret name <input id="providerSecret" placeholder="OPENAI_API_KEY"></label>
+        <button type="submit">Save provider</button>
+        <button type="button" id="providerTest">Test connection</button>
+      </form>
+      <p id="providerNote" class="muted"></p>
+    </section>
+    <nav class="bottom-nav" id="paneNav" aria-label="Note panes">
+      <button type="button" data-pane="files" class="active">Files</button>
+      <button type="button" data-pane="note">Note</button>
+      <button type="button" data-pane="search">Search</button>
+    </nav>
+  </div>
+  <script>/* SQLITE3_JS */</script>
+  <script>window.DEWEY_WASM_SHA256 = "/* WASM_SHA */";</script>
+  <script>window.DEWEY_WASM_B64 = "/* WASM_B64 */";</script>
+  <script>window.DEWEY_TEMPLATE = /* TEMPLATE_JSON */;</script>
+  <script>/* APP_JS */</script>
+</body>
+</html>

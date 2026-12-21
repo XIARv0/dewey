@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {"id": "tc-001", "checks": [
+      {"type": "max_words", "value": 20},
+      {"type": "must_match", "pattern": "hello"},
+      {"type": "must_not_match", "pattern": "lorem"},
+      {"type": "banned_words", "list": ["synergy"]},
+      {"type": "min_words", "value": 2}
+    ]}
+  ],
+  "output": "hello cabinet",
+  "fail_output": "lorem synergy"
+}

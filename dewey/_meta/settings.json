@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "sqlite_wasm_sha256": "956e1b6f6522f2f52e36855ebf3d2ce81a44dad8ce5df88a6a8873f3892201b1",
+  "sqlite_wasm_version": "3.55.0",
+  "budgets": {
+    "stage_tokens": 8000
+  },
+  "search": {
+    "rrf_k": 60,
+    "vector_dtype": "int8"
+  },
+  "providers": [],
+  "storage": {
+    "default_target": "internal",
+    "category_targets": {},
+    "targets": [
+      {
+        "id": "internal",
+        "type": "internal"
+      }
+    ],
+    "keep_internal_copy": false,
+    "quota_warn_percent": 70
+  },
+  "voice": {
+    "tts": {
+      "enabled": true,
+      "backend": "system",
+      "fallback": [
+        "system"
+      ],
+      "auto_read_replies": false,
+      "voice": "",
+      "model": "",
+      "speed": 1,
+      "format": "mp3",
+      "elevenlabs": {
+        "voice_id": "",
+        "model_id": "",
+        "stability": 0.5,
+        "style": 0,
+        "api_key": "{{secret:ELEVENLABS_API_KEY}}"
+      },
+      "fish_audio": {
+        "reference_id": "",
+        "model": "",
+        "api_key": "{{secret:FISH_AUDIO_API_KEY}}"
+      },
+      "openai_speech": {
+        "base_url": "https://api.openai.com/v1",
+        "model": "",
+        "voice": "",
+        "api_key": "{{secret:OPENAI_API_KEY}}"
+      },
+      "custom_rest": {
+        "url": "",
+        "method": "POST",
+        "auth_header": "Authorization: Bearer {{secret:TTS_API_KEY}}",
+        "body_template": "{\"text\": \"{text}\", \"voice\": \"{voice}\"}",
+        "response": "audio-bytes"
+      },
+      "local_server": {
+        "base_url": "http://127.0.0.1:8880/v1",
+        "model": "",
+        "voice": ""
+      }
+    },
+    "stt": {
+      "enabled": true,
+      "backend": "browser",
+      "fallback": [
+        "browser"
+      ],
+      "language": "auto",
+      "openai_transcriptions": {
+        "base_url": "https://api.openai.com/v1",
+        "model": "",
+        "api_key": "{{secret:OPENAI_API_KEY}}"
+      },
+      "custom_rest": {
+        "url": "",
+        "auth_header": "Authorization: Bearer {{secret:STT_API_KEY}}",
+        "audio_field": "file",
+        "text_field": "text"
+      },
+      "local_server": {
+        "base_url": "http://127.0.0.1:8000/v1",
+        "model": ""
+      }
+    }
+  },
+  "max_delegation_depth": 4
+}

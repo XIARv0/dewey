@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "bands": {
+    "act": 0.8,
+    "ask": 0.5
+  },
+  "backend_order": [
+    "jev",
+    "laya",
+    "vegaml",
+    "inbrowser",
+    "generative-json",
+    "rules"
+  ],
+  "auto_training": false
+}

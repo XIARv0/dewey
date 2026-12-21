@@ -1,0 +1,32 @@
+# Secrets and credentials
+_secrets/
+.env
+**/.env
+*.pem
+*.key
+credentials.json
+**/credentials.json
+**/mcp-clients.json
+
+# Caches and local leftovers
+.cache/
+**/.cache/
+_build/
+node_modules/
+**/node_modules/
+__pycache__/
+**/__pycache__/
+*.pyc
+tests/*-last.json
+
+# Local plan documents (not part of the public repo)
+DEWEY-PLAN.md
+DEWEY-PLAN.html
+*plan.md
+*plan.html
+*PLAN.md
+*PLAN.html
+
+# OS junk
+Thumbs.db
+Desktop.ini

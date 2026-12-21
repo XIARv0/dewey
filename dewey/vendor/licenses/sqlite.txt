@@ -1,0 +1,6 @@
+SQLite is in the public domain.
+https://sqlite.org/copyright.html
+
+The SQLite WebAssembly build 3.55.0 includes Emscripten glue code under the MIT license
+and the University of Illinois/NCSA Open Source License.
+https://emscripten.org/docs/introducing_emscripten/emscripten_license.html
