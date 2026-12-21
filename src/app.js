@@ -405,6 +405,9 @@
         newNote: newNote
       };
       document.body.dataset.deweyReady = "1";
+      if ((location.protocol === "http:" || location.protocol === "https:") && navigator.serviceWorker) {
+        navigator.serviceWorker.register("sw.js").catch(function () {});
+      }
       if (/[?&]selftest=1/.test(location.search)) await runSelfTest();
     } catch (e) {
       console.error(e);

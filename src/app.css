@@ -191,6 +191,9 @@ textarea {
 .problem { color: var(--bad); }
 .muted { color: var(--muted); }
 .org-chart { display: grid; gap: 10px; }
+.org-chart li.dim-node { opacity: 0.45; }
+.org-chart li.attached { background: var(--panel); }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
 .org-chart .node {
   background: var(--panel);
   border: 1px solid var(--line);

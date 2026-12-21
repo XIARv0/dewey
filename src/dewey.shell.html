@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; worker-src blob:;">
+  <meta name="theme-color" content="#8b3a2a">
+  <link rel="manifest" href="dewey.webmanifest">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; worker-src 'self' blob:;">
   <title>Dewey — Your AI File Cabinet</title>
   <style>/* DEWEY_CSS */</style>
 </head>
@@ -132,16 +134,84 @@
     </section>
     <section id="agentsScreen" class="screen hidden" hidden>
       <h1>Agents</h1>
+      <div class="row-start">
+        <button type="button" id="openChart">Open the Org Chart</button>
+      </div>
       <div id="agentList"></div>
+      <div id="teamList"></div>
+      <p id="rosterNote" class="muted"></p>
       <form id="agentForm" class="stack">
         <h2>Agent Builder</h2>
         <label>Id <input id="agentId" required></label>
         <label>Name <input id="agentName" required></label>
         <label>Role <input id="agentRole"></label>
+        <label>Avatar <input id="agentAvatar" value="pen"></label>
+        <label>Color <input id="agentColor" value="#3b82f6"></label>
+        <label>LLM connection <input id="agentLlm" placeholder="openai"></label>
+        <label>Model <input id="agentModel"></label>
+        <label class="check"><input id="agentThinking" type="checkbox"> Thinking</label>
+        <label class="check"><input id="agentTrim" type="checkbox" checked> Tool trimming</label>
+        <label>Temperature <input id="agentTemp" type="number" step="0.1" value="0.7"></label>
+        <label>Token budget <input id="agentBudget" type="number" value="8000"></label>
+        <label>Decision model <input id="agentDecision" value="inherit"></label>
+        <label>Voice <input id="agentVoice" placeholder="global, a voice key, or muted"></label>
+        <label>Skills <input id="agentSkills" placeholder="comma separated, or *"></label>
+        <label>Created categories <input id="agentCategories" placeholder="notes, images"></label>
+        <label class="check"><input id="agentPrivate" type="checkbox"> Can see private</label>
+        <label>Business scope <input id="agentScope" value="dynamic"></label>
+        <label>Delegates to <input id="agentDelegates" placeholder="comma separated"></label>
+        <label>Version <input id="agentVersion" type="number" value="1"></label>
+        <label>Persona <textarea id="agentPersona" aria-label="Persona"></textarea>
+        <label>Standing instructions <textarea id="agentStanding" aria-label="Standing instructions"></textarea>
+        <label>Never <textarea id="agentNever" aria-label="Never"></textarea>
+        <div class="row-start">
+          <button type="button" id="agentLlmTest">Test connection</button>
+          <button type="button" id="agentVoiceTest">Test this voice</button>
+        </div>
+        <p id="agentNote" class="muted"></p>
         <button type="submit">Draft agent</button>
       </form>
       <div id="agentDraft" class="card-inline hidden"></div>
-      <h2>Org Chart</h2>
+      <form id="teamForm" class="stack">
+        <h2>Team</h2>
+        <label>Id <input id="teamId" required></label>
+        <label>Name <input id="teamName" required></label>
+        <label>Kind
+          <select id="teamKind">
+            <option value="team">team</option>
+            <option value="org">org</option>
+          </select>
+        </label>
+        <label>Chief <input id="teamChief" placeholder="lead agent id"></label>
+        <label>Agents <input id="teamAgents" placeholder="comma separated"></label>
+        <label>Sub-teams <input id="teamSubs" placeholder="comma separated"></label>
+        <label>Businesses <input id="teamBusinesses" placeholder="informational"></label>
+        <label class="check"><input id="teamShared" type="checkbox"> May load shared notes</label>
+        <label>Max depth <input id="teamDepth" type="number" value="4"></label>
+        <label>Token budget <input id="teamTokens" type="number" placeholder="no cap if empty"></label>
+        <label>Cost budget <input id="teamCost" type="number" step="0.01" placeholder="no cap if empty"></label>
+        <label>Version <input id="teamVersion" type="number" value="1"></label>
+        <label>Purpose <textarea id="teamPurpose" aria-label="Purpose"></textarea>
+        <label>How work is split <textarea id="teamSplit" aria-label="How work is split"></textarea>
+        <button type="submit">Draft team</button>
+      </form>
+      <div id="teamDraft" class="card-inline hidden"></div>
+      <form id="bindForm" class="stack">
+        <h2>Business bindings</h2>
+        <label>Business <input id="bindBusiness" required placeholder="acme-studio"></label>
+        <label>Teams <input id="bindTeams" placeholder="comma separated"></label>
+        <label>Agents <input id="bindAgents" placeholder="comma separated"></label>
+        <label>Secret names <textarea id="bindSecrets" aria-label="Secret names" placeholder="STRIPE_KEY=BIZ_ACME_STUDIO__STRIPE_KEY"></textarea></label>
+        <label>Shared slots <input id="bindShared" placeholder="comma separated"></label>
+        <label>Storage prefix <input id="bindPrefix" placeholder="acme-studio/"></label>
+        <button type="submit">Save bindings</button>
+      </form>
+      <p id="bindNote" class="muted"></p>
+      <h2 id="orgHeading">Org Chart</h2>
+      <label>Business
+        <select id="chartBusiness"><option value="">All</option></select>
+      </label>
+      <p id="chartSlots" class="muted"></p>
       <div id="orgChart" class="org-chart"></div>
     </section>
     <section id="outsideScreen" class="screen hidden" hidden>

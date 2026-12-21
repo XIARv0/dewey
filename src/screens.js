@@ -246,33 +246,95 @@
     if (rcloneOpt) rcloneOpt.disabled = !rclone.available;
   }
 
-  async function refreshVoice(settings) {
+  async function refreshVoice(settings, files) {
     const voice = settings.voice || {};
     const tts = voice.tts || {};
     const stt = voice.stt || {};
     $("autoRead").checked = !!tts.auto_read_replies;
+    const voices = JSON.parse((files && files["_meta/voices.json"]) || "{}");
+    const overrides = voices.agents || {};
+    const agentRows = Object.keys(files || {}).filter(function (p) { return /^agents\/[^/]+\/agent\.md$/.test(p); }).map(function (p) {
+      const parsed = DeweyRoster.parseAgent(files[p]);
+      const id = (parsed.frontmatter && parsed.frontmatter.id) || p.split("/")[1];
+      const voice = (overrides[id] && overrides[id].tts && overrides[id].tts.backend) || (parsed.frontmatter && parsed.frontmatter.voice) || "global";
+      return "<div class=\"result\"><strong>" + esc(id) + "</strong><small>" + esc(voice) + "</small> <button type=\"button\" data-voice-agent=\"" + esc(id) + "\" data-voice=\"" + esc(voice) + "\">Test this voice</button></div>";
+    }).join("");
     $("voiceList").innerHTML =
       "<div class=\"result\"><strong>TTS</strong><small>" + esc(tts.backend || "system") + " · fallback " + esc((tts.fallback || []).join(", ")) + "</small></div>" +
       "<div class=\"result\"><strong>STT</strong><small>" + esc(stt.backend || "browser") + "</small></div>" +
-      "<div class=\"result\"><strong>System voice</strong><small>" + (speechAvailable() ? "available" : "System voice is unavailable in this browser.") + "</small></div>";
+      "<div class=\"result\"><strong>System voice</strong><small>" + (speechAvailable() ? "available" : "System voice is unavailable in this browser.") + "</small></div>" +
+      agentRows;
   }
 
-  function renderOrg(chart) {
+  let lastChart = { top: [], standalone: [] };
+  let lastFiles = {};
+
+  function renderOrg(chart, files) {
+    lastChart = chart || lastChart;
+    lastFiles = files || lastFiles;
+    const selected = $("chartBusiness") ? $("chartBusiness").value : "";
+    const businesses = [];
+    Object.keys(lastFiles).forEach(function (p) {
+      const m = p.match(/^core\/business\/([^/]+)\/bindings\.json$/);
+      if (m && businesses.indexOf(m[1]) === -1) businesses.push(m[1]);
+    });
+    if ($("chartBusiness")) {
+      const current = selected;
+      $("chartBusiness").innerHTML = "<option value=\"\">All</option>" + businesses.map(function (b) {
+        return "<option value=\"" + esc(b) + "\"" + (b === current ? " selected" : "") + ">" + esc(b) + "</option>";
+      }).join("");
+    }
+    function swatch(a) {
+      return /^#[0-9a-fA-F]{3,8}$/.test(a.color || "") ? "<span class=\"swatch\" style=\"background:" + a.color + "\"></span> " : "";
+    }
     function agentHtml(a) {
-      return "<li><strong>" + esc(a.name || a.id) + "</strong> · " + esc(a.role || "") + " · " + esc(a.llm || "no LLM") + " · " + esc(a.voice || "voice") +
+      return "<li><strong>" + swatch(a) + esc(a.name || a.id) + "</strong> · " + esc(a.avatar || "") + " · " + esc(a.role || "") +
+        " · " + esc((a.llm || "no LLM") + (a.model ? " / " + a.model : "")) + " · " + esc(a.voice || "voice") +
         (a.problems && a.problems.length ? " <span class=\"problem\">" + esc(a.problems.join(", ")) + "</span>" : "") +
-        " <button type=\"button\" data-talk=\"" + esc(a.id) + "\">Talk to</button></li>";
+        " <button type=\"button\" data-talk=\"" + esc(a.id) + "\">Talk to</button>" +
+        " <button type=\"button\" data-edit-agent=\"" + esc(a.id) + "\">Edit</button>" +
+        " <button type=\"button\" data-runs=\"" + esc(a.id) + "\">Recent runs</button></li>";
     }
     function teamHtml(n) {
-      return "<li><strong>" + esc(n.id) + "</strong> · " + esc((n.businesses || []).join(", ") || "no business") +
+      const attached = selected && (n.businesses || []).indexOf(selected) !== -1;
+      const cls = selected ? (attached ? "attached" : "dim-node") : "";
+      return "<li class=\"" + cls + "\"><strong>" + esc(n.id) + "</strong> · " + esc((n.businesses || []).join(", ") || "no business") +
         (n.problems && n.problems.length ? " <span class=\"problem\">" + esc(n.problems.join(", ")) + "</span>" : "") +
+        " <button type=\"button\" data-talk=\"" + esc(n.chief || n.id) + "\">Talk to</button>" +
+        " <button type=\"button\" data-edit-team=\"" + esc(n.id) + "\">Edit</button>" +
+        " <button type=\"button\" data-runs=\"" + esc(n.id) + "\">Recent runs</button>" +
         "<ul>" + (n.agents || []).map(agentHtml).join("") + (n.sub_teams || []).map(teamHtml).join("") + "</ul></li>";
     }
-    $("orgChart").innerHTML = "<ul>" + (chart.top || []).map(teamHtml).join("") + "</ul>" +
-      "<p>Standalone</p><ul>" + (chart.standalone || []).map(agentHtml).join("") + "</ul>";
-    $("agentList").innerHTML = ((chart.standalone || []).concat([])).map(function (a) {
-      return "<div class=\"result\"><strong>" + esc(a.name || a.id) + "</strong><small>" + esc(a.role || "") + "</small></div>";
+    function row(kind, id, title, detail, path) {
+      return "<div class=\"result\"><strong>" + esc(title) + "</strong><small>" + esc(detail) + "</small> " +
+        "<button type=\"button\" data-edit-" + kind + "=\"" + esc(id) + "\">Edit</button> " +
+        "<button type=\"button\" data-retire=\"" + esc(path) + "\">Retire</button></div>";
+    }
+    const agents = DeweyRoster.indexRoster(lastFiles).agents;
+    const teams = DeweyRoster.indexRoster(lastFiles).teams;
+    $("orgChart").innerHTML = "<ul>" + (lastChart.top || []).map(teamHtml).join("") + "</ul>" +
+      "<p>Standalone</p><ul>" + (lastChart.standalone || []).map(agentHtml).join("") + "</ul>";
+    $("agentList").innerHTML = Object.keys(agents).map(function (id) {
+      const fm = agents[id].frontmatter || {};
+      return row("agent", id, fm.name || id, fm.role || "agent", "agents/" + id + "/agent.md");
     }).join("") || "<p class=\"muted\">No agents yet.</p>";
+    $("teamList").innerHTML = Object.keys(teams).map(function (id) {
+      const fm = teams[id].frontmatter || {};
+      return row("team", id, fm.name || id, fm.kind || "team", "teams/" + id + "/team.md");
+    }).join("") || "<p class=\"muted\">No teams yet.</p>";
+    if ($("chartSlots")) {
+      if (!selected || !lastFiles["core/business/" + selected + "/bindings.json"]) {
+        $("chartSlots").textContent = selected ? "No bindings for " + selected + "." : "";
+      } else {
+        try {
+          const binding = JSON.parse(lastFiles["core/business/" + selected + "/bindings.json"]);
+          const names = Object.keys(binding.secrets || {});
+          $("chartSlots").textContent = names.length ? "Credential slots: " + names.join(", ") : "No credential slots mapped.";
+        } catch (e) {
+          $("chartSlots").textContent = "Bindings could not be read.";
+        }
+      }
+    }
   }
 
   async function refresh(state) {
@@ -291,9 +353,11 @@
       $("storageQuota").textContent = $("createdQuota").textContent;
     }
     await refreshStorage(state, settings, catalog);
-    await refreshVoice(settings);
-    const chart = DeweyRoster.orgChart(files, {});
-    renderOrg(chart);
+    await refreshVoice(settings, files);
+    const connections = {};
+    (settings.providers || []).forEach(function (p) { if (p.id) connections[p.id] = true; });
+    const chart = DeweyRoster.orgChart(files, connections);
+    renderOrg(chart, files);
     const snippet = DeweyOutside.mcpSnippet("claude-desktop", "dewey");
     $("outsidePanel").innerHTML = "<p>Mode B MCP: <code>python runtime/os.py --mcp</code> or <code>http://127.0.0.1:8765/mcp</code>.</p><pre>" +
       esc(JSON.stringify(snippet.json, null, 2)) + "</pre><p>" + esc(snippet.http.url + " · " + snippet.http.header) + "</p>";
@@ -479,24 +543,251 @@
         ? "Browser speech recognition uses the browser vendor's speech service."
         : "Dictation is unavailable in this browser. Typing still works.";
     };
+    function commaList(id) {
+      return $(id).value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+    }
+    function agentFields() {
+      return {
+        id: $("agentId").value.trim(),
+        name: $("agentName").value.trim(),
+        role: $("agentRole").value.trim(),
+        avatar: $("agentAvatar").value.trim() || "pen",
+        color: $("agentColor").value.trim() || "#3b82f6",
+        llm: {
+          connection: $("agentLlm").value.trim(),
+          model: $("agentModel").value.trim(),
+          thinking: $("agentThinking").checked,
+          tool_trimming: $("agentTrim").checked,
+          temperature: $("agentTemp").value === "" ? 0.7 : Number($("agentTemp").value),
+          token_budget: $("agentBudget").value === "" ? 8000 : Number($("agentBudget").value)
+        },
+        decision_model: $("agentDecision").value.trim() || "inherit",
+        voice: $("agentVoice").value.trim(),
+        skills: commaList("agentSkills"),
+        created_categories: commaList("agentCategories"),
+        can_see_private: $("agentPrivate").checked,
+        business_scope: $("agentScope").value.trim() || "dynamic",
+        delegates_to: commaList("agentDelegates"),
+        version: Number($("agentVersion").value) || 1
+      };
+    }
+    function sectionText(body, title) {
+      const match = String(body || "").match(new RegExp("## " + title + "\\n([\\s\\S]*?)(?=\\n## |$)"));
+      return match ? match[1].trim() : "";
+    }
+    function fillAgentForm(text, id) {
+      const parsed = DeweyRoster.parseAgent(text || "");
+      const fm = parsed.frontmatter || {};
+      const llm = fm.llm && typeof fm.llm === "object" ? fm.llm : {};
+      $("agentId").value = fm.id || id || "";
+      $("agentName").value = fm.name || "";
+      $("agentRole").value = fm.role || "";
+      $("agentAvatar").value = fm.avatar || "pen";
+      $("agentColor").value = fm.color || "#3b82f6";
+      $("agentLlm").value = llm.connection || "";
+      $("agentModel").value = llm.model || "";
+      $("agentThinking").checked = !!llm.thinking;
+      $("agentTrim").checked = llm.tool_trimming !== false;
+      $("agentTemp").value = llm.temperature == null ? 0.7 : llm.temperature;
+      $("agentBudget").value = llm.token_budget == null ? 8000 : llm.token_budget;
+      $("agentDecision").value = fm.decision_model || "inherit";
+      $("agentVoice").value = fm.voice || "";
+      $("agentSkills").value = Array.isArray(fm.skills) ? fm.skills.join(", ") : (fm.skills || "");
+      $("agentCategories").value = Array.isArray(fm.created_categories) ? fm.created_categories.join(", ") : (fm.created_categories || "");
+      $("agentPrivate").checked = !!fm.can_see_private;
+      $("agentScope").value = fm.business_scope || "dynamic";
+      $("agentDelegates").value = Array.isArray(fm.delegates_to) ? fm.delegates_to.join(", ") : (fm.delegates_to || "");
+      $("agentVersion").value = fm.version || 1;
+      $("agentPersona").value = sectionText(parsed.body, "Persona");
+      $("agentStanding").value = sectionText(parsed.body, "Standing instructions");
+      $("agentNever").value = sectionText(parsed.body, "Never");
+    }
+    async function speakVoice(label) {
+      if (label === "muted") { return label + " is muted."; }
+      if (label && label !== "system" && label !== "global") {
+        const env = DeweySecrets.parseEnv(await readText(state.store, "_secrets/.env"));
+        const key = label === "elevenlabs" ? "ELEVENLABS_API_KEY" : label === "fish-audio" ? "FISH_AUDIO_API_KEY" : "";
+        if (key && !env.values[key]) return label + " is not configured.";
+      }
+      if (!speechAvailable()) return "System voice is unavailable in this browser.";
+      speechSynthesis.speak(new SpeechSynthesisUtterance("Dewey voice test."));
+      return "Spoke with the system voice.";
+    }
+    $("agentLlmTest").onclick = async function () {
+      const id = $("agentLlm").value.trim();
+      const settings = JSON.parse(await readText(state.store, "_meta/settings.json") || "{}");
+      const found = (settings.providers || []).filter(function (p) { return p.id === id; })[0];
+      const env = DeweySecrets.parseEnv(await readText(state.store, "_secrets/.env"));
+      if (!id || !found || (found.secret && !env.values[found.secret])) {
+        $("agentNote").textContent = (id || "LLM connection") + " is not configured.";
+        return;
+      }
+      $("agentNote").textContent = id + " is configured on this device.";
+    };
+    $("agentVoiceTest").onclick = async function () {
+      $("agentNote").textContent = await speakVoice($("agentVoice").value.trim() || "global");
+    };
+    $("voiceList").onclick = async function (ev) {
+      const label = ev.target.getAttribute && ev.target.getAttribute("data-voice");
+      if (label == null) return;
+      $("voiceNote").textContent = await speakVoice(label);
+    };
     $("agentForm").onsubmit = function (ev) {
       ev.preventDefault();
-      const draft = DeweyRoster.talkingDraft({ id: $("agentId").value.trim(), name: $("agentName").value.trim(), role: $("agentRole").value.trim() });
+      const fields = agentFields();
+      const body = "## Persona\n" + $("agentPersona").value.trim() + "\n\n## Standing instructions\n" + $("agentStanding").value.trim() + "\n\n## Never\n" + $("agentNever").value.trim() + "\n";
+      const draft = DeweyRoster.talkingDraft(fields, body);
       $("agentDraft").classList.remove("hidden");
       $("agentDraft").innerHTML = "<p>Confirm before save</p><pre>" + esc(draft.draft) + "</pre><div class=\"row-start\"><button type=\"button\" id=\"agentSave\">Save</button><button type=\"button\" id=\"agentSkip\">Skip</button></div>";
       $("agentSave").onclick = async function () {
         const saved = DeweyRoster.confirmTalking(draft, true);
-        if (saved.written) await writeText(state, "agents/" + $("agentId").value.trim() + "/agent.md", saved.text);
+        if (saved.written) {
+          const files = await loadFiles(state);
+          files["agents/" + fields.id + "/agent.md"] = saved.text;
+          const blocked = DeweyRoster.validateRoster(files).errors.filter(function (e) { return e.indexOf(fields.id) !== -1; });
+          if (blocked.length) { $("agentNote").textContent = blocked.join("; "); return; }
+          await writeText(state, "agents/" + fields.id + "/agent.md", saved.text);
+        }
         $("agentDraft").classList.add("hidden");
         await refresh(state);
       };
       $("agentSkip").onclick = function () { $("agentDraft").classList.add("hidden"); };
     };
-    $("orgChart").onclick = function (ev) {
-      const id = ev.target.getAttribute && ev.target.getAttribute("data-talk");
-      if (!id) return;
-      document.querySelector('#screenNav button[data-screen="chat"]').click();
-      $("chatTarget").value = id;
+    function teamFields() {
+      return {
+        id: $("teamId").value.trim(),
+        name: $("teamName").value.trim(),
+        kind: $("teamKind").value,
+        chief: $("teamChief").value.trim(),
+        agents: commaList("teamAgents"),
+        sub_teams: commaList("teamSubs"),
+        businesses: commaList("teamBusinesses"),
+        shared_allowed: $("teamShared").checked,
+        max_depth: Number($("teamDepth").value) || 4,
+        budget: {
+          tokens: $("teamTokens").value === "" ? null : Number($("teamTokens").value),
+          cost: $("teamCost").value === "" ? null : Number($("teamCost").value)
+        },
+        version: Number($("teamVersion").value) || 1
+      };
+    }
+    function fillTeamForm(text, id) {
+      const parsed = DeweyRoster.parseTeam(text || "");
+      const fm = parsed.frontmatter || {};
+      const budget = fm.budget && typeof fm.budget === "object" ? fm.budget : {};
+      $("teamId").value = fm.id || id || "";
+      $("teamName").value = fm.name || "";
+      $("teamKind").value = fm.kind === "org" ? "org" : "team";
+      $("teamChief").value = fm.chief || "";
+      $("teamAgents").value = Array.isArray(fm.agents) ? fm.agents.join(", ") : (fm.agents || "");
+      $("teamSubs").value = Array.isArray(fm.sub_teams) ? fm.sub_teams.join(", ") : (fm.sub_teams || "");
+      $("teamBusinesses").value = Array.isArray(fm.businesses) ? fm.businesses.join(", ") : (fm.businesses || "");
+      $("teamShared").checked = !!fm.shared_allowed;
+      $("teamDepth").value = fm.max_depth || 4;
+      $("teamTokens").value = budget.tokens == null ? "" : budget.tokens;
+      $("teamCost").value = budget.cost == null ? "" : budget.cost;
+      $("teamVersion").value = fm.version || 1;
+      $("teamPurpose").value = sectionText(parsed.body, "Purpose");
+      $("teamSplit").value = sectionText(parsed.body, "How work is split");
+    }
+    $("teamForm").onsubmit = function (ev) {
+      ev.preventDefault();
+      const fields = teamFields();
+      const body = "## Purpose\n" + $("teamPurpose").value.trim() + "\n\n## How work is split\n" + $("teamSplit").value.trim() + "\n";
+      const text = DeweyRoster.buildTeamFile(fields, body);
+      $("teamDraft").classList.remove("hidden");
+      $("teamDraft").innerHTML = "<p>Confirm before save</p><pre>" + esc(text) + "</pre><div class=\"row-start\"><button type=\"button\" id=\"teamSave\">Save</button><button type=\"button\" id=\"teamSkip\">Skip</button></div>";
+      $("teamSave").onclick = async function () {
+        const files = await loadFiles(state);
+        const path = "teams/" + fields.id + "/team.md";
+        files[path] = text;
+        const parsed = DeweyRoster.parseTeam(text).frontmatter;
+        const idx = DeweyRoster.validateRoster(files).index;
+        const problems = [];
+        if (parsed.chief && !idx.agents[parsed.chief]) problems.push("missing agent " + parsed.chief);
+        (parsed.agents || []).forEach(function (a) { if (!idx.agents[a]) problems.push("missing agent " + a); });
+        (parsed.sub_teams || []).forEach(function (s) { if (!idx.teams[s]) problems.push("missing team " + s); });
+        DeweyRoster.validateRoster(files).errors.forEach(function (e) {
+          if (e.indexOf(fields.id) !== -1) problems.push(e);
+        });
+        if (problems.length) { $("rosterNote").textContent = problems.join("; "); return; }
+        await writeText(state, path, text);
+        $("teamDraft").classList.add("hidden");
+        await refresh(state);
+      };
+      $("teamSkip").onclick = function () { $("teamDraft").classList.add("hidden"); };
+    };
+    $("bindForm").onsubmit = async function (ev) {
+      ev.preventDefault();
+      const slug = $("bindBusiness").value.trim();
+      if (!slug) return;
+      const path = "core/business/" + slug + "/bindings.json";
+      let existing = {};
+      try { existing = JSON.parse(await readText(state.store, path) || "{}"); } catch (e) { existing = {}; }
+      const secrets = {};
+      $("bindSecrets").value.split("\n").forEach(function (line) {
+        const cut = line.indexOf("=");
+        if (cut > 0) secrets[line.slice(0, cut).trim()] = line.slice(cut + 1).trim();
+      });
+      const next = Object.assign({}, existing, {
+        schema: 1,
+        business: slug,
+        teams: commaList("bindTeams"),
+        agents: commaList("bindAgents"),
+        secrets: secrets,
+        shared_slots: commaList("bindShared"),
+        storage: Object.assign({}, existing.storage || {}, { prefix: $("bindPrefix").value.trim() })
+      });
+      await writeText(state, path, JSON.stringify(next, null, 2) + "\n");
+      $("bindNote").textContent = "Saved names only. Secret values stay in _secrets/.env.";
+      await refresh(state);
+    };
+    $("openChart").onclick = function () {
+      $("orgHeading").scrollIntoView({ block: "start" });
+    };
+    $("chartBusiness").onchange = function () { renderOrg(lastChart, lastFiles); };
+    $("agentsScreen").onclick = async function (ev) {
+      const t = ev.target;
+      if (!t.getAttribute) return;
+      const talk = t.getAttribute("data-talk");
+      if (talk) {
+        document.querySelector('#screenNav button[data-screen="chat"]').click();
+        $("chatTarget").value = talk;
+        return;
+      }
+      const editAgent = t.getAttribute("data-edit-agent");
+      if (editAgent) {
+        fillAgentForm(await readText(state.store, "agents/" + editAgent + "/agent.md"), editAgent);
+        return;
+      }
+      const editTeam = t.getAttribute("data-edit-team");
+      if (editTeam) {
+        fillTeamForm(await readText(state.store, "teams/" + editTeam + "/team.md"), editTeam);
+        return;
+      }
+      const runs = t.getAttribute("data-runs");
+      if (runs) {
+        const paths = await state.store.list();
+        const hits = [];
+        for (let i = 0; i < paths.length; i++) {
+          const p = paths[i];
+          if (p.indexOf("/runs/") === -1 && p.indexOf("runs/") !== 0) continue;
+          if (p.indexOf(runs) !== -1) { hits.push(p); continue; }
+          if (/state\.json$/.test(p) && (await readText(state.store, p)).indexOf(runs) !== -1) hits.push(p);
+        }
+        $("rosterNote").textContent = hits.length ? hits.slice(0, 8).join(", ") : "No recent runs.";
+        return;
+      }
+      const retire = t.getAttribute("data-retire");
+      if (retire) {
+        if (!confirm("Retire this file to _archive/?")) return;
+        const dest = "_archive/" + retire;
+        await state.store.move(retire, dest);
+        if (state.folder && state.folder !== state.store) {
+          try { await state.folder.move(retire, dest); } catch (e) {}
+        }
+        await refresh(state);
+      }
     };
     $("packForm").onsubmit = async function (ev) {
       ev.preventDefault();

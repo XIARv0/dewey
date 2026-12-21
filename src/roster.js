@@ -12,6 +12,7 @@
   const Hash = (typeof module === "object" && module.exports) ? require("./hash") : root.DeweyHash;
 
   const AGENT_FIELDS = ["id", "name", "role", "avatar", "color", "llm", "decision_model", "voice", "skills", "created_categories", "can_see_private", "business_scope", "delegates_to", "version"];
+  const TEAM_FIELDS = ["id", "name", "kind", "chief", "agents", "sub_teams", "businesses", "shared_allowed", "max_depth", "budget", "version"];
 
   function parseAgent(text) {
     const p = Front.split(text);
@@ -23,11 +24,11 @@
     return { frontmatter: p.frontmatter, body: p.body, raw: p.raw, text: text };
   }
 
-  function serializeAgent(agent) {
-    const fm = agent.frontmatter || {};
+  function yamlLines(fields, record) {
+    const fm = record.frontmatter || {};
     const lines = ["---"];
-    AGENT_FIELDS.forEach(function (k) {
-      if (fm[k] == null && agent.unknown && agent.unknown[k] == null) return;
+    fields.forEach(function (k) {
+      if (fm[k] == null && record.unknown && record.unknown[k] == null) return;
       const v = fm[k];
       if (v && typeof v === "object" && !Array.isArray(v)) {
         lines.push(k + ":");
@@ -39,10 +40,18 @@
       }
     });
     Object.keys(fm).forEach(function (k) {
-      if (AGENT_FIELDS.indexOf(k) === -1) lines.push(k + ": " + fm[k]);
+      if (fields.indexOf(k) === -1) lines.push(k + ": " + fm[k]);
     });
     lines.push("---");
-    return lines.join("\n") + "\n" + (agent.body || "");
+    return lines;
+  }
+
+  function serializeAgent(agent) {
+    return yamlLines(AGENT_FIELDS, agent).join("\n") + "\n" + (agent.body || "");
+  }
+
+  function serializeTeam(team) {
+    return yamlLines(TEAM_FIELDS, team).join("\n") + "\n" + (team.body || "");
   }
 
   function buildAgentFile(fields, body) {
@@ -63,6 +72,23 @@
       version: fields.version || 1
     }, fields.extra || {});
     return serializeAgent({ frontmatter: fm, body: body || "## Persona\n\n## Standing instructions\n\n## Never\n" });
+  }
+
+  function buildTeamFile(fields, body) {
+    const fm = {
+      id: fields.id,
+      name: fields.name || "",
+      kind: fields.kind || "team",
+      chief: fields.chief || "",
+      agents: fields.agents || [],
+      sub_teams: fields.sub_teams || [],
+      businesses: fields.businesses || [],
+      shared_allowed: !!fields.shared_allowed,
+      max_depth: fields.max_depth || 4,
+      budget: fields.budget || { tokens: null, cost: null },
+      version: fields.version || 1
+    };
+    return serializeTeam({ frontmatter: fm, body: body || "## Purpose\n\n## How work is split\n" });
   }
 
   function talkingDraft(fields, body) {
@@ -207,9 +233,20 @@
       if (t.chief) inTeam[t.chief] = true;
       (t.agents || []).forEach(function (a) { inTeam[a] = true; });
     });
+    function teamDepth(id, seen) {
+      if (!idx.teams[id] || seen.indexOf(id) !== -1) return 0;
+      const next = seen.concat([id]);
+      let deepest = 1;
+      (idx.teams[id].frontmatter.sub_teams || []).forEach(function (sub) {
+        deepest = Math.max(deepest, 1 + teamDepth(sub, next));
+      });
+      return deepest;
+    }
     function teamNode(id) {
       const t = idx.teams[id];
       const problems = v.errors.filter(function (e) { return e.indexOf(id) !== -1; });
+      const limit = Number(t.frontmatter.max_depth) || 4;
+      if (teamDepth(id, []) > limit) problems.push("depth over the limit");
       return {
         id: id,
         kind: t.frontmatter.kind || "team",
@@ -226,7 +263,13 @@
       const problems = [];
       if (!idx.agents[id]) problems.push("missing agent");
       if (llm.connection && connections && !connections[llm.connection]) problems.push("LLM connection not set up");
-      return { id: id, name: a.frontmatter.name, role: a.frontmatter.role, color: a.frontmatter.color, llm: llm.connection, model: llm.model, voice: a.frontmatter.voice, problems: problems };
+      const skills = a.frontmatter.skills;
+      if (Array.isArray(skills)) {
+        skills.forEach(function (skill) {
+          if (skill && skill !== "*" && !files["skills/" + skill + "/SKILL.md"]) problems.push("missing skill " + skill);
+        });
+      }
+      return { id: id, name: a.frontmatter.name, role: a.frontmatter.role, color: a.frontmatter.color, avatar: a.frontmatter.avatar, llm: llm.connection, model: llm.model, voice: a.frontmatter.voice, problems: problems };
     }
     return {
       chiefs: Object.keys(idx.teams).map(function (id) { return idx.teams[id].frontmatter.chief; }).filter(Boolean),
@@ -339,6 +382,8 @@
     parseTeam: parseTeam,
     serializeAgent: serializeAgent,
     buildAgentFile: buildAgentFile,
+    buildTeamFile: buildTeamFile,
+    serializeTeam: serializeTeam,
     talkingDraft: talkingDraft,
     confirmTalking: confirmTalking,
     protectWrite: protectWrite,

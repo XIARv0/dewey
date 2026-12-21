@@ -506,7 +506,16 @@ class Handler(BaseHTTPRequestHandler):
             target = ROOT / parsed.path.lstrip("/")
             if target.exists() and target.is_file() and ROOT.resolve() in target.resolve().parents:
                 data = target.read_bytes()
+                ctype = {
+                    ".html": "text/html; charset=utf-8",
+                    ".js": "text/javascript; charset=utf-8",
+                    ".css": "text/css; charset=utf-8",
+                    ".json": "application/json",
+                    ".webmanifest": "application/manifest+json",
+                    ".wasm": "application/wasm",
+                }.get(target.suffix.lower(), "application/octet-stream")
                 self.send_response(200)
+                self.send_header("Content-Type", ctype)
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)

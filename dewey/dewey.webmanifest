@@ -1,0 +1,18 @@
+{
+  "name": "Dewey, Your AI File Cabinet",
+  "short_name": "Dewey",
+  "description": "A local-first file cabinet. Notes stay Markdown.",
+  "start_url": "dewey.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4efe6",
+  "theme_color": "#8b3a2a",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%238b3a2a'/%3E%3Crect x='16' y='14' width='32' height='36' rx='3' fill='%23f4efe6'/%3E%3Cpath d='M22 24h20M22 32h20M22 40h12' stroke='%231d2430' stroke-width='2'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

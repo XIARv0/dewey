@@ -10,7 +10,7 @@ Open `dewey.html`. Use the bottom bar for Files, Note, and Search. Use More for 
 **Windows, macOS, Linux**  
 Double-click `dewey.html`. If the browser blocks local storage, Dewey runs in memory and asks you to export a `.dewey.zip` before closing.
 
-For a more reliable open, serve this folder over localhost and open `dewey.html`. Then you can also use **Open folder** to keep the working copy on disk.
+For a more reliable open, serve this folder over localhost and open `dewey.html`. Then you can also use **Open folder** to keep the working copy on disk. When Dewey is served over http or https, the browser can add it to the home screen and open the page offline.
 
 Mode B: run `python runtime/os.py` or the launchers in `runtime/`. That serves Dewey at `http://127.0.0.1:8765` and the page writes straight to the folder. MCP stdio is `python runtime/os.py --mcp`. Loopback MCP is `http://127.0.0.1:8765/mcp`. Command line: `python runtime/os.py check`, `index`, `search "query"`, `pack --profile backup --out backup.dewey.zip`, and `unpack backup.dewey.zip --into <empty-folder>`.
 
