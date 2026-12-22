@@ -34,6 +34,31 @@
     this.history.push(Object.assign({}, card));
     return card;
   };
+  const SKILL_REASONS = ["too long", "too short", "wrong tone", "missing step", "wrong facts", "not what I asked", "other"];
+  // A card that asks "is this output from skill X right?". Not used to train the decision model.
+  Deck.prototype.addSkillCard = function (o) {
+    const card = {
+      card_id: "c_" + Hash.randomHex(4),
+      kind: "skill-output",
+      skill: o.skill,
+      question_id: "skill:" + o.skill,
+      type: "choice",
+      options: SKILL_REASONS.slice(),
+      proposed: "good",
+      input: String(o.input || ""),
+      output: String(o.output || ""),
+      note: "",
+      checks: o.checks || null,
+      source: o.source || "pasted",
+      run_id: o.runId || null,
+      status: "open",
+      private: !!o.private,
+      test: false
+    };
+    this.cards[card.card_id] = card;
+    this.history.push(Object.assign({}, card));
+    return card;
+  };
   Deck.prototype.confirm = function (cardId) {
     const card = this.cards[cardId];
     card.status = "confirmed";
@@ -111,9 +136,9 @@
     const latest = {};
     history.forEach(function (c) { latest[c.card_id] = c; });
     return Object.keys(latest).map(function (id) { return latest[id]; }).filter(function (c) {
-      return (c.status === "confirmed" || c.status === "corrected") && c.label_source === "owner-swipe" && !c.test;
+      return (c.status === "confirmed" || c.status === "corrected") && c.label_source === "owner-swipe" && !c.test && c.kind !== "skill-output";
     });
   }
 
-  return { Deck: Deck, trainingLabels: trainingLabels };
+  return { Deck: Deck, trainingLabels: trainingLabels, SKILL_REASONS: SKILL_REASONS };
 });

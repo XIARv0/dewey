@@ -23,6 +23,25 @@ Chrome: open `dewey.html`, import a `.dewey.zip`, export before closing if asked
 **iPhone / iPad**  
 Safari: open `dewey.html`, import a zip from Files, export or share the zip. Directory picking is not available.
 
+## Tell Dewey about you (Questionnaire)
+
+Open the **Questionnaire** screen. It asks about your life (about you, values, goals, health, family, money, home, work, routines, interests, voice and how you want to work with AI) and about each business you add (basics, strategy, offers, customers, brand, marketing, sales, clients, operations, team, finance, legal, and AI). Every question is optional. Answers save as you type in `_meta/questionnaire/progress.json`, so you can stop and come back at any time and pick up with **Continue where I left off**.
+
+When you press **Create my folders and files**, Dewey shows you the list first. On Save it writes `core/personal/...` and `core/business/<business>/...` as plain Markdown, adds a short block to `core/soul.md`, and attaches the Cabinet Crew to each business. A file you edited yourself is never overwritten: the new version goes to the Review tray as a proposal. Sections about health, family, money and similar topics start as private (`private: true`) and stay on your device.
+
+## Huey, Dewey and Louie
+
+A new Dewey starts with three agents in one team, `cabinet-crew`: **Dewey** (Chief, keeps the files straight and designs workflows), **Huey** (plans and writes the daily brief) and **Louie** (drafts and makes things). None of them can see private notes until you allow it on the Agents screen. Edit or delete them like any other agent.
+
+## Tools and templates
+
+- `_tools/` has three read-only checks (`links.py`, `index.py`, `quotes.py`). See `_tools/CONTEXT.md`.
+- `_templates/` has blank starters for stages, workflows and records.
+- `skills/icm-architect/` is a pinned copy of a public skill that helps an agent design a workflow or tidy a folder. See `skills/icm-architect/PROVENANCE.md`.
+- `workflows/weekly-review/` is a small worked example of a workflow. Delete it any time.
+
+New files appear in a cabinet that is created fresh or imported from a new template. An existing cabinet keeps what it has, and only gains the Questionnaire screen.
+
 ## What travels
 
 - Notes, skills, workflows, `AGENTS.md`, `_meta/`, `created/_index.jsonl`
@@ -36,3 +55,9 @@ Exclude `.cache/`. Git also ignores `_secrets/.env` through `.gitignore`. Drive,
 ## Secrets
 
 Secrets live in plain `_secrets/.env`. Anyone with a copy of Dewey can read them. Do not put keys in notes.
+
+## Skill Builder and NVIDIA NIM
+
+The **Skill Builder** tab helps you write a skill, then improve it from your own judgment. Outputs go to the Swipe Deck as cards. Confirm the good ones, reject the bad ones and say why. **Show what I have taught it** then sends a small change to the Review tray. Nothing changes until you approve it.
+
+To use NVIDIA NIM, add `NVIDIA_API_KEY` on the Secrets screen, choose **NVIDIA NIM (cloud API)** in Settings, press **Test connection**, pick a model and save. A NIM container on your own PC is **NVIDIA NIM (container on this PC)**. See `_meta/questionnaire-howto.md` for the onboarding guide.

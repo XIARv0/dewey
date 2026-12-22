@@ -51,6 +51,7 @@ const modules = [
   "acl.js", "gate.js", "workflow.js", "swipe.js", "improve.js",
   "merge.js", "fences.js", "packs.js", "lock.js",
   "created.js", "adapters.js", "voice.js", "roster.js", "outside.js",
+  "questionnaire-data.js", "questionnaire.js", "llmclient.js", "skillbuilder.js",
   "screens.js", "app.js"
 ].map(function (f) { return read(path.join(SRC, f)); }).join("\n");
 

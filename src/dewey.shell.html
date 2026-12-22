@@ -58,6 +58,8 @@
       <button type="button" data-screen="secrets">Secrets</button>
       <button type="button" data-screen="deck">Deck <span id="deckBadge" class="badge hidden">0</span></button>
       <button type="button" data-screen="onboarding">Onboarding</button>
+      <button type="button" data-screen="questionnaire">Questionnaire</button>
+      <button type="button" data-screen="skills">Skill Builder</button>
       <button type="button" data-screen="review">Review</button>
       <button type="button" data-screen="chat">Chat</button>
       <button type="button" data-screen="settings">Settings</button>
@@ -277,6 +279,47 @@
         <button type="button" id="trainBtn">Train from swipes</button>
       </div>
     </section>
+    <section id="skillsScreen" class="screen hidden" hidden>
+      <h1>Skill Builder</h1>
+      <details class="howto" open>
+        <summary>How this works</summary>
+        <ol>
+          <li><strong>Write a skill</strong> (step 1). Answer a few plain questions and Dewey drafts <code>skills/&lt;name&gt;/SKILL.md</code>.</li>
+          <li><strong>Get outputs to judge</strong> (step 2). Paste an output you got somewhere else, or let a saved AI provider (for example NVIDIA NIM) run the skill on an example. Each output becomes a card on the Swipe Deck.</li>
+          <li><strong>Swipe</strong> on the Swipe Deck. Confirm good outputs. Reject bad ones and pick why (too long, wrong tone, and so on). Add a note if you can.</li>
+          <li><strong>Learn</strong> (step 3). Dewey turns your swipes into a small change to SKILL.md and sends it to the Review tray. Nothing changes until you approve it there.</li>
+        </ol>
+        <p class="muted">Only your own swipes count. Lessons wait in <code>lessons.pending.md</code> until you merge them.</p>
+      </details>
+      <h2>1. Write a skill</h2>
+      <div class="stack">
+        <label>Name <input id="skName" placeholder="Weekly client update"></label>
+        <label>What does it do? <input id="skPurpose" placeholder="Writes a short update for a client"></label>
+        <label>When should it be used? <input id="skWhen" placeholder="the owner asks for a client update"></label>
+        <label>What does it need? (one per line) <textarea id="skInputs" rows="2"></textarea></label>
+        <label>Steps (one per line) <textarea id="skSteps" rows="3"></textarea></label>
+        <label>What does a finished result look like? <input id="skOutput"></label>
+        <label>How will you know it is right? <input id="skCheck"></label>
+        <label>Never do (one per line) <textarea id="skNever" rows="2"></textarea></label>
+        <button type="button" id="skDraft">Draft this skill</button>
+      </div>
+      <h2>2. Get outputs to judge</h2>
+      <div class="stack">
+        <label>Skill <select id="skPick"></select></label>
+        <p id="skCounts" class="muted"></p>
+        <label>Example input <textarea id="skInput" rows="2" placeholder="What you would ask the skill"></textarea></label>
+        <label>Saved AI provider <select id="skProvider"></select></label>
+        <label class="inline"><input type="checkbox" id="skPrivate"> Private (never send to a cloud provider; cards stay out of saved test cases)</label>
+        <button type="button" id="skRun">Run the skill with this provider</button>
+        <label>Or paste an output <textarea id="skPasted" rows="3"></textarea></label>
+        <div class="row-start"><button type="button" id="skAddPasted">Add pasted output to the Swipe Deck</button><button type="button" id="skOpenDeck">Open the Swipe Deck</button></div>
+      </div>
+      <h2>3. Learn from your swipes</h2>
+      <button type="button" id="skLearn">Show what I have taught it</button>
+      <div id="skLearned"></div>
+      <p id="skMsg" class="muted" role="status"></p>
+      <div id="skCard" class="card-inline hidden"></div>
+    </section>
     <section id="onboardingScreen" class="screen hidden" hidden>
       <h1>Onboarding</h1>
       <p id="onboardModule"></p>
@@ -287,6 +330,42 @@
         <button type="button" id="onboardDraft">Make draft</button>
       </div>
       <div id="onboardCard" class="card-inline hidden"></div>
+    </section>
+    <section id="questionnaireScreen" class="screen hidden" hidden>
+      <h1>Questionnaire</h1>
+      <p class="muted">Tell Dewey about your life and your business. Answer what you like, skip the rest, and come back any time: every answer saves as you type. When you are ready, create your folders and files from what you wrote.</p>
+      <details class="howto" id="qHowTo">
+        <summary>How to use the Questionnaire</summary>
+        <ol>
+          <li><strong>Start anywhere.</strong> Pick a section in the list, or press <em>Continue where I left off</em>. You do not have to go in order, and you can skip any question.</li>
+          <li><strong>Answers save as you type.</strong> You can close Dewey and come back later. Your place is kept.</li>
+          <li><strong>Mark sensitive sections private.</strong> Private sections are kept away from the agents and from anything sent to a cloud AI.</li>
+          <li><strong>Add each business.</strong> Type its name under Businesses and press Add. Each one gets its own folder, so businesses never mix.</li>
+          <li><strong>Press <em>Create my folders and files</em>.</strong> Dewey shows exactly which files it will make and asks you to confirm. Nothing is written before that.</li>
+          <li><strong>Edited a file yourself?</strong> Dewey will not overwrite it. It sends the new version to the Review tray so you can approve or ignore it.</li>
+          <li><strong>Never type passwords or keys.</strong> Dewey refuses to save them. Use the Secrets screen.</li>
+        </ol>
+        <p class="muted">Full guide: <code>_meta/questionnaire-howto.md</code> in your cabinet.</p>
+      </details>
+      <div id="qProgress"></div>
+      <div class="row-start">
+        <button type="button" id="qResume">Continue where I left off</button>
+        <button type="button" id="qBuild">Create my folders and files</button>
+        <span id="qSaved" class="muted" role="status"></span>
+      </div>
+      <div id="qCard" class="card-inline hidden"></div>
+      <h2>Your businesses</h2>
+      <div id="qBizList"></div>
+      <div class="row-start">
+        <input type="text" id="qBizName" placeholder="Business name" aria-label="Business name">
+        <button type="button" id="qBizAdd">Add a business</button>
+      </div>
+      <h2>Pick a part</h2>
+      <div class="row-start">
+        <select id="qScope" aria-label="Whose questions"></select>
+        <select id="qJump" aria-label="Section"></select>
+      </div>
+      <div id="qSection"></div>
     </section>
     <section id="reviewScreen" class="screen hidden" hidden>
       <h1>Review tray</h1>
@@ -322,6 +401,8 @@
             <option value="xai">xAI</option>
             <option value="gemini">Gemini</option>
             <option value="openrouter">OpenRouter</option>
+            <option value="nvidia">NVIDIA NIM (cloud API)</option>
+            <option value="nim-local">NVIDIA NIM (container on this PC)</option>
             <option value="ollama">Ollama</option>
             <option value="lmstudio">LM Studio</option>
             <option value="llamacpp">llama.cpp</option>
@@ -333,7 +414,9 @@
             <option value="vegaml-serve">VegaML</option>
           </select>
         </label>
-        <label>Secret name <input id="providerSecret" placeholder="OPENAI_API_KEY"></label>
+        <label>Secret name <input id="providerSecret" placeholder="OPENAI_API_KEY (NVIDIA: NVIDIA_API_KEY)"></label>
+        <label>Model (optional, for chat providers) <input id="providerModel" list="providerModels" placeholder="meta/llama-3.1-70b-instruct"></label>
+        <datalist id="providerModels"></datalist>
         <button type="submit">Save provider</button>
         <button type="button" id="providerTest">Test connection</button>
       </form>

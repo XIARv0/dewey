@@ -1,0 +1,3 @@
+# Keep the pinned third-party copy byte for byte (see dewey/skills/icm-architect/PROVENANCE.md).
+dewey/skills/icm-architect/** -text
+dewey/_tools/*.py -text

@@ -271,3 +271,24 @@ textarea {
     max-height: none;
   }
 }
+
+/* Questionnaire */
+#questionnaireScreen { min-width: 0; }
+#questionnaireScreen .q-bar { height: 10px; background: var(--line); border-radius: 6px; overflow: hidden; }
+#questionnaireScreen .q-bar-fill { height: 100%; background: var(--accent); }
+#questionnaireScreen .q-field { display: flex; flex-direction: column; gap: 4px; margin: 14px 0; min-width: 0; }
+#questionnaireScreen .q-field label { font-weight: 600; overflow-wrap: anywhere; }
+#questionnaireScreen .q-field textarea { min-height: 84px; }
+#questionnaireScreen .q-multi { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+#questionnaireScreen .q-multi label { font-weight: 400; }
+#questionnaireScreen .q-chip { display: inline-block; margin: 2px 6px 2px 0; padding: 4px 10px; border: 1px solid var(--line); border-radius: 14px; overflow-wrap: anywhere; }
+#questionnaireScreen .q-warn { color: #b42318; }
+#questionnaireScreen .q-priv { display: block; margin: 8px 0; }
+#questionnaireScreen .q-files { padding-left: 18px; overflow-wrap: anywhere; }
+#questionnaireScreen code { overflow-wrap: anywhere; }
+
+#skillsScreen .howto, #questionnaireScreen .howto { border: 1px solid var(--line, #d0d7de); border-radius: 8px; padding: 8px 12px; margin: 8px 0 16px; }
+#skillsScreen .howto summary, #questionnaireScreen .howto summary { cursor: pointer; font-weight: 600; }
+#skillsScreen .stack > label, #skillsScreen label.inline { display: block; }
+#skillsScreen textarea, #skillsScreen input[type=text], #skillsScreen input:not([type]), #skillsScreen select { width: 100%; box-sizing: border-box; }
+#deckScreen .deck-text { white-space: pre-wrap; word-break: break-word; max-height: 14em; overflow: auto; }

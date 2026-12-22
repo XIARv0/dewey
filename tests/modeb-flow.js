@@ -115,8 +115,11 @@ async function main() {
       await sleep(300);
       const searchText = await evaluate(s, "document.getElementById('searchResults').innerText");
       await evaluate(s, "document.getElementById('exportBtn').click(); true");
-      await sleep(200);
-      const exportSummary = await evaluate(s, "document.getElementById('exportSummary').textContent");
+      let exportSummary = "";
+      for (let k = 0; k < 25 && !exportSummary; k++) {
+        await sleep(200);
+        exportSummary = await evaluate(s, "document.getElementById('exportSummary').textContent");
+      }
       s.close();
       report[vp.name] = {
         kind: kind,

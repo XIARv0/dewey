@@ -9,6 +9,8 @@
     xai: { id: "xai", kind: "cloud", style: "openai", base: "https://api.x.ai/v1", host: "api.x.ai" },
     gemini: { id: "gemini", kind: "cloud", style: "gemini", base: "https://generatively.googleapis.com/v1beta", host: "generatively.googleapis.com" },
     openrouter: { id: "openrouter", kind: "cloud", style: "openai", base: "https://openrouter.ai/api/v1", host: "openrouter.ai" },
+    nvidia: { id: "nvidia", kind: "cloud", style: "openai", base: "https://integrate.api.nvidia.com/v1", host: "integrate.api.nvidia.com", secretName: "NVIDIA_API_KEY", label: "NVIDIA NIM (cloud API)" },
+    "nim-local": { id: "nim-local", kind: "local", style: "openai", base: "http://127.0.0.1:8000/v1", host: "127.0.0.1", label: "NVIDIA NIM (container on this PC)" },
     ollama: { id: "ollama", kind: "local", style: "openai", base: "http://127.0.0.1:11434/v1", host: "127.0.0.1" },
     lmstudio: { id: "lmstudio", kind: "local", style: "openai", base: "http://127.0.0.1:1234/v1", host: "127.0.0.1" },
     llamacpp: { id: "llamacpp", kind: "local", style: "openai", base: "http://127.0.0.1:8080/v1", host: "127.0.0.1" },
@@ -127,6 +129,32 @@
     } catch (e) { return { ok: false, detail: e.message }; }
   };
 
+
+  // Describe an OpenAI-style call without sending it. keyRef is the real key (browser direct)
+  // or a {{secret:NAME}} placeholder (Mode B proxy fills it in on the server).
+  function describeCall(cfg, kind, payload, keyRef) {
+    const base = String(cfg.base || "").replace(/\/$/, "");
+    const headers = { "Content-Type": "application/json" };
+    if (keyRef) headers.Authorization = "Bearer " + keyRef;
+    if (kind === "models") return { url: base + "/models", method: "GET", headers: headers, body: "" };
+    const p = payload || {};
+    const body = { model: p.model, messages: p.messages || [], temperature: p.temperature == null ? 0.2 : p.temperature, stream: false };
+    if (p.maxTokens) body.max_tokens = p.maxTokens;
+    return { url: base + "/chat/completions", method: "POST", headers: headers, body: JSON.stringify(body) };
+  }
+
+  function parseModelList(json) {
+    const rows = (json && json.data) || [];
+    return rows.map(function (m) { return m && m.id; }).filter(Boolean).sort();
+  }
+
+  function parseChatReply(json) {
+    const choice = ((json && json.choices) || [])[0] || {};
+    const text = (choice.message && choice.message.content) || "";
+    const u = json && json.usage;
+    return { text: text, usage: u ? { in: u.prompt_tokens, out: u.completion_tokens } : null };
+  }
+
   function makeChat(id, extra, fetchImpl) {
     const p = Object.assign({}, PRESETS[id] || { id: id, kind: "cloud", style: "openai", base: "" }, extra || {});
     return new ChatProvider(p, fetchImpl);
@@ -138,6 +166,9 @@
 
   return {
     PRESETS: PRESETS,
+    describeCall: describeCall,
+    parseModelList: parseModelList,
+    parseChatReply: parseChatReply,
     ChatProvider: ChatProvider,
     DecisionProvider: DecisionProvider,
     EmbedProvider: EmbedProvider,

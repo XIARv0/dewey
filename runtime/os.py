@@ -47,6 +47,7 @@ ALLOW_HOSTS = {
     "api.dropboxapi.com",
     "content.dropboxapi.com",
     "openrouter.ai",
+    "integrate.api.nvidia.com",
     "api.elevenlabs.io",
     "api.fish.audio",
     "api.typesafe.ai",

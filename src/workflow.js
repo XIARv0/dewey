@@ -8,7 +8,7 @@
 
   function parseListSection(text, heading) {
     const re = new RegExp("## " + heading + "\\n([\\s\\S]*?)(?=\\n## |$)");
-    const m = String(text || "").match(re);
+    const m = String(text || "").replace(/\r\n?/g, "\n").match(re);
     if (!m) return [];
     return m[1].split(/\n/).map(function (l) { return l.replace(/^\s*-\s*/, "").replace(/\s+\(.*\)$/, "").trim(); }).filter(Boolean);
   }

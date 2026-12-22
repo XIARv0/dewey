@@ -400,3 +400,74 @@ Commands: `node tests/p1.js` through `node tests/p9.js`, then `node scripts/buil
 Filled the Mode B paths that were still stubs: secret substitution on the proxy, OAuth start and callback, rclone operations, and swipe training through `decision_train.py`. Each one says it is not configured when the secret or tool is absent. A stale save now merges. Storage, voice, and provider screens report the same.
 
 Result: P1 through P9, S, V, A, and E passed. Chrome at 390, 800, and 1280 still stacked Search and the empty editor, saved a note, searched, and did not scroll sideways. Shipped folder 2.867 MB.
+
+## Questionnaire, starter crew and ICM tools
+
+Date: Tuesday 22 December 2026.
+
+Commands:
+
+- `node scripts/build.js`
+- `node tests/p1.js` through `node tests/p10.js`
+- `node tests/questionnaire-flow.js`
+- `node tests/p1-browser.js`, `p1-flow.js`, `mobile-flow.js`, `overflow-flow.js`, `screens-flow.js`, `stack-flow.js`, `modeb-flow.js`
+
+What was added, without changing any earlier screen or rule:
+
+- **Questionnaire screen** (`src/questionnaire.js`, `src/questionnaire-data.js`): 47 personal sections and 29 business sections (484 questions) in 12 and 13 groups. Every question is optional. Answers save as you type in `_meta/questionnaire/progress.json` and survive a reload. Creating the files shows a confirm card first. Files the owner edited are never overwritten: the new version goes to the Review tray as a proposal. Sections on health, family, money and similar topics start private. An answer that looks like a key is not saved.
+- **Starter crew:** agents `huey`, `dewey` (Chief) and `louie` plus team `cabinet-crew`. The questionnaire attaches the team to each business through `bindings.json`.
+- **ICM material:** `skills/icm-architect/` (pinned copy, MIT, `PROVENANCE.md`), `_tools/` (`links.py`, `index.py`, `quotes.py`), `_templates/` (stage, workflow and record starters), and the worked example `workflows/weekly-review/`.
+- AGENTS.md rule 15 and short notes in the folder `CONTEXT.md` files.
+
+Small fixes made on the way:
+
+- `src/frontmatter.js`: frontmatter with Windows (CRLF) line endings was treated as invalid, which also meant `private: true` was not seen. It now parses.
+- `src/workflow.js`: a stage contract saved with CRLF line endings returned no inputs. It now loads.
+- `.keep` files in the empty template folders, so a fresh clone has the folders the tests and the app expect.
+- `tests/modeb-flow.js` waits for the export summary instead of a fixed 200 ms, because the export now has more files.
+
+| ID | Result | Notes |
+|---|---|---|
+| Q-01 | pass | question bank: unique ids, files and questions; all paths valid |
+| Q-02 | pass | files built for personal and two businesses; unique business slugs |
+| Q-03 | pass | private sections flagged; lists become bullets; frontmatter parses |
+| Q-04 | pass | owner can flip private either way |
+| Q-05 | pass | soul block, bindings attach team, fence for two businesses |
+| Q-06 | pass | nothing changed means nothing written |
+| Q-07 | pass | unedited generated file is updated |
+| Q-08 | pass | edited file is kept; proposal made |
+| Q-09 | pass | soul block replaceable and idempotent |
+| Q-10 | pass | existing bindings keep secrets and agents |
+| Q-11 | pass | stats, resume and JSON round trip |
+| Q-12 | pass | key-like answers caught; generated files clean |
+| Q-13 | pass | fence file parses; agents cannot write core/personal |
+| Q-14 | pass | roster validates; team attaches to a business |
+| Q-15 | pass | agents start without private access |
+| Q-16 | pass | icm-architect copied, MIT, provenance |
+| Q-17 | pass | `_tools` match upstream and compile |
+| Q-18 | pass | `links.py` finds no broken link or input |
+| Q-19 | pass | weekly-review loads with the contract loader |
+| Q-20 | pass | rules 1 to 14 unchanged; rule 15 added |
+| Q-21 | pass | CRLF frontmatter parses |
+| Q-22 | pass | CRLF contract loads |
+
+Browser flow (`tests/questionnaire-flow.js`, Chrome at 390 and 1280): starter files seeded, agents listed, answers autosave, a key-like answer is refused, reload resumes, a business can be added, no horizontal scroll, confirm card, files written with correct privacy, no false "Needs your eye" after reload, edits kept and proposals approved from the Review tray.
+
+Not done on purpose: the guided Build/Restructure interview and walk test (they run inside the skill, by an agent), `viz.py` (loads a chart library from the internet), eval files for `icm-architect`, and changing existing cabinets in place.
+
+## NVIDIA NIM, onboarding how-to and Skill Builder
+
+| Item | What was added |
+|---|---|
+| NIM cloud | Preset `nvidia` (`https://integrate.api.nvidia.com/v1`, key `NVIDIA_API_KEY`), host added to `runtime/os.py` allow-list, `nvapi-` keys caught by the secret scanner. |
+| NIM on this PC | Preset `nim-local` (`http://127.0.0.1:8000/v1`, loopback only, no key). |
+| Settings | Both presets in the provider list, a Model box, and **Test connection** now lists the provider's real models. |
+| `src/llmclient.js` | One call path for OpenAI-style providers. Mode B sends `{{secret:NAME}}` through the proxy; plain-file mode calls directly. Refuses private work for cloud providers, stops text containing keys, plain error messages. |
+| Questionnaire how-to | In-app "How to use the Questionnaire" panel plus `dewey/_meta/questionnaire-howto.md`. |
+| Swipe Deck | New `skill-output` card (input, output, why-rejected reasons, note, learned-check result). Skill cards never count as decision-model training labels. |
+| `src/skillbuilder.js` + Skill Builder tab | Write a skill from plain questions; get outputs by pasting or by running a saved provider; judge them on the Swipe Deck; "learn" sends a small SKILL.md change (12 lines or fewer) to the Review tray, saves approved examples to `test_cases.jsonl`, rejections to `lessons.pending.md` (owner merges), and learned `max_words`/`min_words` checks that never fail an approved output. Private cards are kept out of saved files. |
+| Ledger fix | In-app writes to protected files (including the existing swipe log and settings) now update the "Needs your eye" ledger, so normal use no longer flags itself after a reload. |
+
+Tests: `tests/p11.js` (29 checks N-01..N-14, S-01..S-15) and `tests/skillbuilder-flow.js` (browser). Full run: p1-p11 = 238 passed, 0 failed; all browser flows pass.
+
+Not added: automatic merging of lessons, automatic training from skill swipes, streaming replies, NIM embeddings or speech models.

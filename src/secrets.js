@@ -101,6 +101,7 @@
     { id: "aws", re: /\bAKIA[0-9A-Z]{16}\b/ },
     { id: "sk", re: /\bsk-[A-Za-z0-9_\-]{20,}\b/ },
     { id: "xai", re: /\bxai-[A-Za-z0-9_\-]{16,}\b/ },
+    { id: "nvidia", re: /\bnvapi-[A-Za-z0-9_\-]{20,}\b/ },
     { id: "ghp", re: /\bghp_[A-Za-z0-9]{20,}\b/ },
     { id: "github_pat", re: /\bgithub_pat_[A-Za-z0-9_]{20,}\b/ },
     { id: "aiza", re: /\bAIza[A-Za-z0-9_\-]{20,}\b/ },

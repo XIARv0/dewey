@@ -83,7 +83,7 @@
     if (end === -1) {
       return { frontmatter: {}, body: src, raw: "", invalid: true, hasFrontmatter: true };
     }
-    const raw = src.slice(3, end).replace(/^\r?\n/, "");
+    const raw = src.slice(3, end).replace(/^\r?\n/, "").replace(/\r\n?/g, "\n");
     let body = src.slice(end + 4);
     if (body.startsWith("\r\n")) body = body.slice(2);
     else if (body.startsWith("\n")) body = body.slice(1);

@@ -522,7 +522,7 @@
 
   function showScreen(name) {
     const notes = $("notesScreen");
-    ["created", "storage", "voice", "agents", "outside", "secrets", "deck", "onboarding", "review", "chat", "settings"].forEach(function (id) {
+    ["created", "storage", "voice", "agents", "outside", "secrets", "deck", "onboarding", "questionnaire", "skills", "review", "chat", "settings"].forEach(function (id) {
       const el = $(id + "Screen");
       if (!el) return;
       const on = name === id;
@@ -575,9 +575,11 @@
       btn.onclick = function () { showPane(btn.dataset.pane); };
     });
     document.querySelectorAll("#screenNav button").forEach(function (btn) {
-      btn.onclick = function () { showScreen(btn.dataset.screen); };
+      btn.onclick = function () { showScreen(btn.dataset.screen); if (btn.dataset.screen === "questionnaire") DeweyQuestionnaire.open(state); if (btn.dataset.screen === "skills") DeweySkillBuilder.open(); };
     });
     DeweyScreens.bind(state);
+    DeweyQuestionnaire.bind(state);
+    DeweySkillBuilder.bind(state);
     boot();
   });
 })();

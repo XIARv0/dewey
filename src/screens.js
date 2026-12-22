@@ -28,12 +28,32 @@
     catch (e) { return ""; }
   }
 
+  function isProtectedPath(path) {
+    return path.indexOf("core/") === 0 || /^skills\/[^/]+\/(SKILL\.md|grader\.md|calibration\.md|test_cases\.jsonl)$/.test(path) || path.indexOf("_meta/") === 0 || path.indexOf("agents/") === 0 || path.indexOf("teams/") === 0;
+  }
+
+  // An owner action in the app is not a change "outside the app", so keep the protected-file ledger in step.
+  async function acceptLedger(state, path, text) {
+    try {
+      const key = "dewey-protected-ledger";
+      const snapsKey = "dewey-approved-text";
+      const ledger = JSON.parse(localStorage.getItem(key) || "{}");
+      const snaps = JSON.parse(localStorage.getItem(snapsKey) || "{}");
+      ledger[path] = await state.store.hash(path);
+      snaps[path] = text;
+      localStorage.setItem(key, JSON.stringify(ledger));
+      localStorage.setItem(snapsKey, JSON.stringify(snaps));
+      state.needsEye = (state.needsEye || []).filter(function (x) { return x !== path; });
+    } catch (e) {}
+  }
+
   async function writeText(state, path, text) {
     const bytes = DeweyHash.utf8(text);
     await state.store.write(path, bytes);
     if (state.folder && state.folder !== state.store) {
       try { await state.folder.write(path, bytes); } catch (e) {}
     }
+    if (isProtectedPath(path)) await acceptLedger(state, path, text);
   }
 
   async function loadFiles(state) {
@@ -119,8 +139,17 @@
       $("deckCard").innerHTML = "<p class=\"muted\">No review cards waiting.</p>";
       $("deckChoices").innerHTML = "";
     } else {
-      $("deckCard").innerHTML = "<strong>" + esc(currentCard.question_id) + "</strong><p>Proposed: " + esc(currentCard.proposed) +
-        "</p><p class=\"muted\">Confidence " + esc(currentCard.confidence) + " · " + esc(currentCard.band) + "</p>";
+      if (currentCard.kind === "skill-output") {
+        const ev = currentCard.checks ? DeweySkillBuilder.evaluateChecks(currentCard.checks, currentCard.output) : null;
+        $("deckCard").innerHTML = "<strong>Skill: " + esc(currentCard.skill) + "</strong>" +
+          (currentCard.input ? "<p class=\"muted\">Input</p><pre class=\"deck-text\">" + esc(currentCard.input) + "</pre>" : "") +
+          "<p class=\"muted\">Output" + (currentCard.private ? " · private" : "") + "</p><pre class=\"deck-text\">" + esc(currentCard.output) + "</pre>" +
+          (ev ? "<p class=\"muted\">Your learned checks: " + (ev.pass ? "passes" : "FAILS " + esc(ev.results.filter(function (r) { return !r.pass; }).map(function (r) { return r.check.type + " " + r.check.value; }).join(", "))) + "</p>" : "") +
+          "<p>Confirm if it is right. Reject if it is not, then pick why.</p><label>Note (optional, helps the skill learn) <input type=\"text\" id=\"deckNote\"></label>";
+      } else {
+        $("deckCard").innerHTML = "<strong>" + esc(currentCard.question_id) + "</strong><p>Proposed: " + esc(currentCard.proposed) +
+          "</p><p class=\"muted\">Confidence " + esc(currentCard.confidence) + " · " + esc(currentCard.band) + "</p>";
+      }
       $("deckChoices").innerHTML = (currentCard.options || []).map(function (opt, i) {
         return "<button type=\"button\" data-choice=\"" + esc(opt) + "\">" + (i + 1) + ". " + esc(opt) + "</button>";
       }).join("");
@@ -387,7 +416,8 @@
       const id = $("providerPreset").value;
       const secret = $("providerSecret").value.trim();
       settings.providers = settings.providers.filter(function (p) { return p.id !== id; });
-      settings.providers.push({ id: id, secret: secret || "" });
+      const model = ($("providerModel") && $("providerModel").value.trim()) || "";
+      settings.providers.push(model ? { id: id, secret: secret || "", model: model } : { id: id, secret: secret || "" });
       await writeText(state, "_meta/settings.json", JSON.stringify(settings, null, 2) + "\n");
       $("providerNote").textContent = "Saved " + id + ". Keys stay in _secrets/.env.";
       await refresh(state);
@@ -400,11 +430,37 @@
         $("providerNote").textContent = id + " is not configured on this device.";
         return;
       }
+      const preset = DeweyProviders.PRESETS[id] || {};
+      if (preset.style === "openai") {
+        const secretName = secret || preset.secretName || "";
+        if (preset.kind === "cloud" && (!secretName || !env.values[secretName])) {
+          $("providerNote").textContent = id + " is not configured. Add the key " + (secretName || "") + " on the Secrets screen first.";
+          return;
+        }
+        $("providerNote").textContent = "Asking " + id + " for its models...";
+        try {
+          const settings = JSON.parse(await readText(state.store, "_meta/settings.json") || "{}");
+          const pending = { providers: (settings.providers || []).filter(function (p) { return p.id !== id; }).concat([{ id: id, secret: secretName }]) };
+          const r = await DeweyLLM.call({ modeB: !!state.modeB, token: state.store && state.store.token, settings: pending, env: env, origin: "" }, id, "models", {});
+          $("providerModels").innerHTML = r.models.slice(0, 400).map(function (m) { return "<option value=\"" + esc(m) + "\"></option>"; }).join("");
+          $("providerNote").textContent = "Connected. " + r.models.length + " models available. Pick one in the Model box, then Save provider.";
+        } catch (e) {
+          $("providerNote").textContent = e.message;
+        }
+        return;
+      }
       if (!secret || !env.values[secret]) {
         $("providerNote").textContent = id + " is not configured.";
         return;
       }
       $("providerNote").textContent = id + " key is present. The connection test runs when the provider answers.";
+    };
+    $("providerPreset").onchange = async function () {
+      const preset = DeweyProviders.PRESETS[$("providerPreset").value] || {};
+      const settings = JSON.parse(await readText(state.store, "_meta/settings.json") || "{}");
+      const saved = (settings.providers || []).filter(function (p) { return p.id === $("providerPreset").value; })[0] || {};
+      $("providerSecret").value = saved.secret || preset.secretName || "";
+      $("providerModel").value = saved.model || "";
     };
     $("jevExport").onclick = async function () {
       const labels = DeweySwipe.trainingLabels((deck && deck.history) || []).filter(function (card) {
@@ -827,13 +883,19 @@
       }).join("");
       await refresh(state);
     };
-    $("deckConfirm").onclick = async function () { if (currentCard) { deck.confirm(currentCard.card_id); await persistDeck(state); renderDeck(); } };
+    function captureNote() {
+      const n = $("deckNote");
+      if (!n || !currentCard || currentCard.kind !== "skill-output") return;
+      const v = n.value.trim();
+      currentCard.note = DeweySecrets.scan(v).length ? "(removed: it looked like a secret)" : v;
+    }
+    $("deckConfirm").onclick = async function () { if (currentCard) { captureNote(); deck.confirm(currentCard.card_id); await persistDeck(state); renderDeck(); } };
     $("deckReject").onclick = function () { if (currentCard) { deck.reject(currentCard.card_id); renderDeck(); } };
     $("deckSkip").onclick = async function () { if (currentCard) { deck.skip(currentCard.card_id); await persistDeck(state); renderDeck(); } };
     $("deckUndo").onclick = async function () { deck.undo(); await persistDeck(state); renderDeck(); };
     $("deckChoices").onclick = async function (ev) {
       const choice = ev.target.getAttribute && ev.target.getAttribute("data-choice");
-      if (choice && currentCard) { deck.choose(currentCard.card_id, choice); await persistDeck(state); renderDeck(); }
+      if (choice && currentCard) { captureNote(); deck.choose(currentCard.card_id, choice); await persistDeck(state); renderDeck(); }
     };
     document.addEventListener("keydown", function (ev) {
       if ($("deckScreen").hidden || !currentCard) return;
@@ -899,5 +961,13 @@
     };
   }
 
-  return { refresh: refresh, bind: bind };
+  const internals = {
+    getDeck: function () { return deck; },
+    persistDeck: persistDeck,
+    renderDeck: renderDeck,
+    readText: readText,
+    writeText: writeText
+  };
+
+  return { refresh: refresh, bind: bind, internals: internals };
 });
